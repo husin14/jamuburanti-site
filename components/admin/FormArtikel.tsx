@@ -91,7 +91,7 @@ export function FormArtikel({ awal }: { awal: DataArtikelAdmin }) {
                 setSlugManual(true);
                 setSlug(e.target.value);
               }}
-              bantuan={jenis === "internal" ? `jamuburanti.com/berita/${slug || "…"}` : "Penanda unik artikel."}
+              bantuan={jenis === "internal" ? `jamuburanti.my.id/berita/${slug || "…"}` : "Penanda unik artikel."}
             />
             <div className="grid gap-4 sm:grid-cols-2">
               <Pilihan label="Kategori" name="category" opsi={kategoriArtikel} defaultValue={awal.category} />

@@ -88,7 +88,7 @@ export function FormProduk({ awal }: { awal: DataProdukAdmin }) {
                   setSlugManual(true);
                   setSlug(e.target.value);
                 }}
-                bantuan={`jamuburanti.com/produk/${slug || "…"}`}
+                bantuan={`jamuburanti.my.id/produk/${slug || "…"}`}
               />
             </div>
             <Isian

@@ -10,7 +10,7 @@ export const site = {
   tagline: "Nikmat Rasanya, Terjaga Khasiatnya",
   deskripsi:
     "Jamu tradisional racikan keluarga dari Semarang, diwariskan tiga generasi. Pesan mudah lewat WhatsApp dan ojek online.",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.jamuburanti.com",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.jamuburanti.my.id",
   whatsapp: {
     tampil: "0856-4010-1163",
     internasional: "6285640101163",
