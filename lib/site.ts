@@ -42,11 +42,12 @@ export const site = {
 
 export type ItemMenu = { label: string; href: string };
 
-/** Sitemap final (7 menu). Jangan diubah. */
+/** Sitemap: 7 menu dari proposal + Daftar Harga (permintaan pemilik). */
 export const menuUtama: ItemMenu[] = [
   { label: "Beranda", href: "/" },
   { label: "Tentang Kami", href: "/tentang" },
   { label: "Produk", href: "/produk" },
+  { label: "Daftar Harga", href: "/harga" },
   { label: "Berita", href: "/berita" },
   { label: "Galeri", href: "/galeri" },
   { label: "Testimoni", href: "/testimoni" },

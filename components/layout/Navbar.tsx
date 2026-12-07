@@ -73,7 +73,7 @@ export function Navbar() {
                     href={item.href}
                     aria-current={a ? "page" : undefined}
                     className={cn(
-                      "whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-medium transition-colors xl:px-3 xl:text-[15px]",
+                      "whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-medium transition-colors xl:px-3 2xl:text-[15px]",
                       a
                         ? "bg-jahe text-herbal"
                         : "text-herbal/80 hover:bg-jahe/70 hover:text-herbal",
@@ -90,7 +90,7 @@ export function Navbar() {
         <div className="flex items-center gap-2">
           <TombolWhatsApp
             label="Pesan Sekarang"
-            className="hidden min-h-11 whitespace-nowrap px-5 py-2 text-[15px] sm:inline-flex lg:px-4 xl:px-5"
+            className="hidden min-h-11 whitespace-nowrap px-5 py-2 text-[15px] sm:inline-flex lg:hidden xl:inline-flex xl:px-5"
           />
           <button
             type="button"
