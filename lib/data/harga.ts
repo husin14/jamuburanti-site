@@ -1,7 +1,9 @@
 /**
- * Daftar harga resmi Jamu Bu Ranti (sumber: menu cetak dari pemilik).
- * Harga dalam ribu rupiah. Ubah di sini bila menu berganti.
+ * Daftar harga resmi Jamu Bu Ranti (sumber awal: menu cetak dari pemilik).
+ * Harga dalam ribu rupiah. Menjadi data bawaan sebelum diubah lewat panel admin.
  */
+
+export const KUNCI_DAFTAR_HARGA = "daftar_harga";
 
 export type Ukuran = "250 ml" | "500 ml" | "1 liter";
 export const ukuran: Ukuran[] = ["250 ml", "500 ml", "1 liter"];
@@ -77,3 +79,108 @@ export const catatanHarga = {
   botolSeliter: "Ukuran 1 liter dengan kemasan botol: tambah 3K.",
   botolKeranjang: "Pouch 1 liter di hampers keranjang diganti botol: tambah 10K.",
 };
+
+export type DaftarHarga = {
+  jamu: BarisHarga[];
+  tambahan: BarisHarga[];
+  hampers: Hampers[];
+  catatan: {
+    botolSeliter: string;
+    botolKeranjang: string;
+  };
+};
+
+export const daftarHargaBawaan: DaftarHarga = {
+  jamu: hargaJamu,
+  tambahan: hargaTambahan,
+  hampers,
+  catatan: { ...catatanHarga },
+};
+
+/** Kunci pencocokan nama di daftar harga dengan nama produk di website. */
+export function kunciNamaJamu(nama: string): string {
+  return nama
+    .toLowerCase()
+    .replace(/^jamu\s+/, "")
+    .replace(/\s*\(.*\)$/, "")
+    .trim();
+}
+
+const angkaPositif = (v: unknown): v is number =>
+  typeof v === "number" && Number.isFinite(v) && Number.isInteger(v) && v >= 1 && v <= 999;
+
+function parseBarisHarga(item: unknown): BarisHarga | null {
+  if (!item || typeof item !== "object") return null;
+  const { nama, harga } = item as { nama?: unknown; harga?: unknown };
+  if (typeof nama !== "string" || !nama.trim()) return null;
+  if (!Array.isArray(harga) || harga.length !== 3 || !harga.every(angkaPositif)) return null;
+  return { nama: nama.trim(), harga: [harga[0], harga[1], harga[2]] };
+}
+
+function parseHampers(item: unknown): Hampers | null {
+  if (!item || typeof item !== "object") return null;
+  const { nama, harga, isi } = item as { nama?: unknown; harga?: unknown; isi?: unknown };
+  if (typeof nama !== "string" || !nama.trim()) return null;
+  if (!angkaPositif(harga)) return null;
+  const daftarIsi = Array.isArray(isi)
+    ? isi.filter((x): x is string => typeof x === "string" && x.trim().length > 0).map((x) => x.trim())
+    : [];
+  return { nama: nama.trim(), harga, isi: daftarIsi };
+}
+
+/** Baca JSON daftar harga dari Supabase dengan fallback aman ke data bawaan. */
+export function parseDaftarHarga(raw: string | null | undefined): DaftarHarga {
+  if (!raw) return daftarHargaBawaan;
+  try {
+    const parsed = JSON.parse(raw) as Partial<DaftarHarga>;
+    if (!parsed || typeof parsed !== "object") return daftarHargaBawaan;
+    const jamu = Array.isArray(parsed.jamu)
+      ? parsed.jamu.map(parseBarisHarga).filter((x): x is BarisHarga => x !== null)
+      : daftarHargaBawaan.jamu;
+    const tambahan = Array.isArray(parsed.tambahan)
+      ? parsed.tambahan.map(parseBarisHarga).filter((x): x is BarisHarga => x !== null)
+      : daftarHargaBawaan.tambahan;
+    const daftarHampers = Array.isArray(parsed.hampers)
+      ? parsed.hampers.map(parseHampers).filter((x): x is Hampers => x !== null)
+      : daftarHargaBawaan.hampers;
+    const catatan = {
+      botolSeliter:
+        typeof parsed.catatan?.botolSeliter === "string"
+          ? parsed.catatan.botolSeliter.trim()
+          : catatanHarga.botolSeliter,
+      botolKeranjang:
+        typeof parsed.catatan?.botolKeranjang === "string"
+          ? parsed.catatan.botolKeranjang.trim()
+          : catatanHarga.botolKeranjang,
+    };
+    return {
+      jamu: jamu.length > 0 ? jamu : daftarHargaBawaan.jamu,
+      tambahan,
+      hampers: daftarHampers,
+      catatan,
+    };
+  } catch {
+    return daftarHargaBawaan;
+  }
+}
+
+/** Hitung rentang harga ringkasan untuk halaman Produk (dalam ribu rupiah). */
+export function ringkasanInfoHarga(data: DaftarHarga) {
+  const semuaJamu = [...data.jamu, ...data.tambahan].flatMap((b) => b.harga);
+  const semuaHampers = data.hampers.map((h) => h.harga);
+  return {
+    satuanMulai: semuaJamu.length > 0 ? Math.min(...semuaJamu) : 6,
+    besarHingga: semuaJamu.length > 0 ? Math.max(...semuaJamu) : 30,
+    hampersMin: semuaHampers.length > 0 ? Math.min(...semuaHampers) : 40,
+    hampersMaks: semuaHampers.length > 0 ? Math.max(...semuaHampers) : 90,
+  };
+}
+
+/** Cari baris harga untuk satu produk berdasarkan nama. */
+export function cariHargaProduk(data: DaftarHarga, namaProduk: string): BarisHarga | undefined {
+  const target = kunciNamaJamu(namaProduk);
+  return (
+    data.jamu.find((b) => kunciNamaJamu(b.nama) === target) ??
+    data.tambahan.find((b) => kunciNamaJamu(b.nama) === target)
+  );
+}

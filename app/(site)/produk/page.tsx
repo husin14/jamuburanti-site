@@ -8,8 +8,8 @@ import {
   PaketHampers,
   PilihanKemasan,
 } from "@/components/sections/Pemesanan";
-import { infoHarga } from "@/lib/data/produk";
-import { getProduk } from "@/lib/data/repo";
+import { ringkasanInfoHarga } from "@/lib/data/harga";
+import { getDaftarHarga, getProduk } from "@/lib/data/repo";
 
 export const metadata: Metadata = {
   title: "Produk & Harga",
@@ -18,7 +18,8 @@ export const metadata: Metadata = {
 };
 
 export default async function HalamanProduk() {
-  const produk = await getProduk();
+  const [produk, daftarHarga] = await Promise.all([getProduk(), getDaftarHarga()]);
+  const infoHarga = ringkasanInfoHarga(daftarHarga);
   return (
     <>
       <KepalaHalaman

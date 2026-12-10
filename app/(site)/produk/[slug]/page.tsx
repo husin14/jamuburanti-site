@@ -7,11 +7,13 @@ import { JudulSection } from "@/components/ui/Judul";
 import { TombolWhatsApp } from "@/components/ui/Tombol";
 import { KartuProduk, LencanaProduk, VisualProduk } from "@/components/produk/KartuProduk";
 import { ChipOjol, Disclaimer } from "@/components/sections/Pemesanan";
+import { cariHargaProduk, ukuran } from "@/lib/data/harga";
 import { labelKategori } from "@/lib/data/kategori";
 import { formatHarga } from "@/lib/data/produk";
 import { pilihanKemasan } from "@/lib/data/foto";
 import {
   cariProdukTerkait,
+  getDaftarHarga,
   getPengaturan,
   getProduk,
   getProdukBySlug,
@@ -35,10 +37,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function DetailProduk({ params }: Props) {
   const { slug } = await params;
-  const [semua, atur] = await Promise.all([getProduk(), getPengaturan()]);
+  const [semua, atur, daftarHarga] = await Promise.all([
+    getProduk(),
+    getPengaturan(),
+    getDaftarHarga(),
+  ]);
   const p = semua.find((x) => x.slug === slug);
   if (!p) notFound();
   const terkait = cariProdukTerkait(semua, p);
+  const barisHarga = cariHargaProduk(daftarHarga, p.nama);
+  const hargaTampil =
+    p.hargaMin != null
+      ? formatHarga(p)
+      : barisHarga
+        ? formatHarga({
+            hargaMin: Math.min(...barisHarga.harga),
+            hargaMaks: Math.max(...barisHarga.harga),
+          })
+        : formatHarga(p);
 
   return (
     <>
@@ -78,7 +94,7 @@ export default async function DetailProduk({ params }: Props) {
 
           <div className="mt-6 flex flex-wrap items-center gap-4">
             <p className="font-display text-3xl font-semibold">
-              <span className="rounded-lg bg-kunyit/30 px-2">{formatHarga(p)}</span>
+              <span className="rounded-lg bg-kunyit/30 px-2">{hargaTampil}</span>
             </p>
             <p className="inline-flex items-center gap-2 text-sm font-semibold">
               {p.tersedia ? (
@@ -132,17 +148,23 @@ export default async function DetailProduk({ params }: Props) {
                 {p.ukuran ?? (
                   <>
                     <span className="flex flex-wrap gap-2">
-                      {pilihanKemasan.map((k) => (
+                      {pilihanKemasan.map((k, idx) => (
                         <span
                           key={k.ukuran}
                           className="rounded-full bg-kunyit/25 px-3 py-1 text-sm font-semibold"
                         >
-                          {k.ukuran} · {k.bentuk.toLowerCase()}
+                          {barisHarga && ukuran[idx]
+                            ? `${ukuran[idx]} · Rp${barisHarga.harga[idx]}.000`
+                            : `${k.ukuran} · ${k.bentuk.toLowerCase()}`}
                         </span>
                       ))}
                     </span>
                     <span className="mt-2 block text-sm text-herbal/75">
-                      Tanyakan ketersediaan ukuran {p.nama} lewat WhatsApp.
+                      Tanyakan ketersediaan ukuran {p.nama} lewat WhatsApp atau{" "}
+                      <Link href="/harga" className="font-semibold text-daun underline-offset-4 hover:underline">
+                        lihat daftar harga lengkap
+                      </Link>
+                      .
                     </span>
                   </>
                 )}

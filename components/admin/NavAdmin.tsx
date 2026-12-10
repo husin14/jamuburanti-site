@@ -12,6 +12,7 @@ import {
   MessageSquareHeart,
   Newspaper,
   Package,
+  ReceiptText,
   Settings,
 } from "lucide-react";
 import { keluar } from "@/app/admin/actions/auth";
@@ -23,6 +24,7 @@ const menu = [
   { href: "/admin/pesan", label: "Pesan Masuk", Ikon: Inbox, lencana: "pesan" },
   { href: "/admin/testimoni", label: "Testimoni", Ikon: MessageSquareHeart, lencana: "testimoni" },
   { href: "/admin/produk", label: "Produk", Ikon: Package },
+  { href: "/admin/harga", label: "Daftar Harga", Ikon: ReceiptText },
   { href: "/admin/artikel", label: "Artikel", Ikon: Newspaper },
   { href: "/admin/galeri", label: "Galeri", Ikon: Images },
   { href: "/admin/promo", label: "Promo", Ikon: Megaphone },

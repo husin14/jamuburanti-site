@@ -3,15 +3,12 @@ import Link from "next/link";
 import { KepalaHalaman } from "@/components/ui/Judul";
 import { TombolWhatsApp } from "@/components/ui/Tombol";
 import {
-  catatanHarga,
-  hampers,
-  hargaJamu,
-  hargaTambahan,
+  kunciNamaJamu,
   ukuran,
   type BarisHarga,
   type Ukuran,
 } from "@/lib/data/harga";
-import { getProduk } from "@/lib/data/repo";
+import { getDaftarHarga, getProduk } from "@/lib/data/repo";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils/cn";
 
@@ -23,10 +20,6 @@ export const metadata: Metadata = {
 
 /** 6 -> "Rp6.000" untuk pembaca layar. */
 const rupiah = (ribu: number) => `Rp${ribu}.000`;
-
-/** Kunci pencocokan nama di menu dengan nama produk di website. */
-const kunci = (nama: string) =>
-  nama.toLowerCase().replace(/^jamu\s+/, "").replace(/\s*\(.*\)$/, "").trim();
 
 /** Botol kecil di kepala kolom; tingginya mengikuti ukuran. */
 const tinggiBotol: Record<Ukuran, string> = {
@@ -65,11 +58,13 @@ function TabelHarga({
   judul,
   baris,
   slugProduk,
+  adaCatatanBotol,
 }: {
   id: string;
   judul: string;
   baris: BarisHarga[];
   slugProduk: Map<string, string>;
+  adaCatatanBotol: boolean;
 }) {
   return (
     <section aria-labelledby={id} className="scroll-mt-24">
@@ -93,7 +88,7 @@ function TabelHarga({
                     <Botol ukuran={u} />
                     <span className="whitespace-nowrap">
                       {u}
-                      {u === "1 liter" && (
+                      {u === "1 liter" && adaCatatanBotol && (
                         <a href="#catatan" aria-label="Lihat catatan kemasan botol" className="text-kunyit">
                           *
                         </a>
@@ -105,10 +100,10 @@ function TabelHarga({
             </tr>
           </thead>
           <tbody className="divide-y divide-herbal/10">
-            {baris.map((b) => {
-              const slug = slugProduk.get(kunci(b.nama));
+            {baris.map((b, idx) => {
+              const slug = slugProduk.get(kunciNamaJamu(b.nama));
               return (
-                <tr key={b.nama} className="even:bg-jahe/30">
+                <tr key={`${b.nama}-${idx}`} className="even:bg-jahe/30">
                   <th scope="row" className="px-4 py-3 font-medium sm:px-5">
                     {slug ? (
                       <Link
@@ -137,8 +132,11 @@ function TabelHarga({
 }
 
 export default async function HalamanHarga() {
-  const produk = await getProduk();
-  const slugProduk = new Map(produk.map((p) => [kunci(p.nama), p.slug]));
+  const [produk, daftarHarga] = await Promise.all([getProduk(), getDaftarHarga()]);
+  const slugProduk = new Map(produk.map((p) => [kunciNamaJamu(p.nama), p.slug]));
+  const { jamu, tambahan, hampers, catatan } = daftarHarga;
+  const adaCatatanBotol = Boolean(catatan.botolSeliter);
+  const adaCatatan = Boolean(catatan.botolSeliter || catatan.botolKeranjang);
 
   return (
     <>
@@ -149,63 +147,76 @@ export default async function HalamanHarga() {
       />
 
       <div className="wadah grid items-start gap-12 py-14 lg:grid-cols-2 lg:gap-10">
-        <TabelHarga id="jamu" judul="Jamu" baris={hargaJamu} slugProduk={slugProduk} />
+        <TabelHarga
+          id="jamu"
+          judul="Jamu"
+          baris={jamu}
+          slugProduk={slugProduk}
+          adaCatatanBotol={adaCatatanBotol}
+        />
 
         <div className="space-y-12">
-          <TabelHarga
-            id="tambahan"
-            judul="Dengan madu, gula batu, atau susu"
-            baris={hargaTambahan}
-            slugProduk={slugProduk}
-          />
+          {tambahan.length > 0 && (
+            <TabelHarga
+              id="tambahan"
+              judul="Dengan madu, gula batu, atau susu"
+              baris={tambahan}
+              slugProduk={slugProduk}
+              adaCatatanBotol={adaCatatanBotol}
+            />
+          )}
 
-          <section aria-labelledby="hampers" className="scroll-mt-24">
-            <h2 id="hampers" className="mb-4 text-3xl font-semibold">
-              Hampers
-            </h2>
-            <div className={kotakTabel}>
-              <table className="w-full border-collapse text-left">
-                <thead className={kepalaTabel}>
-                  <tr>
-                    <th scope="col" className="px-4 py-3 text-sm font-semibold sm:px-5">
-                      Paket
-                    </th>
-                    <th scope="col" className="px-2 py-3 text-sm font-semibold">
-                      Isi
-                    </th>
-                    <th scope="col" className="w-20 px-4 py-3 text-center text-sm font-semibold">
-                      Harga
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-herbal/10">
-                  {hampers.map((h) => (
-                    <tr key={h.nama} className="align-top even:bg-jahe/30">
-                      <th scope="row" className="px-4 py-3 font-medium sm:px-5">
-                        {h.nama}
+          {hampers.length > 0 && (
+            <section aria-labelledby="hampers" className="scroll-mt-24">
+              <h2 id="hampers" className="mb-4 text-3xl font-semibold">
+                Hampers
+              </h2>
+              <div className={kotakTabel}>
+                <table className="w-full border-collapse text-left">
+                  <thead className={kepalaTabel}>
+                    <tr>
+                      <th scope="col" className="px-4 py-3 text-sm font-semibold sm:px-5">
+                        Paket
                       </th>
-                      <td className="px-2 py-3 text-sm text-herbal/80">
-                        <ul className="space-y-0.5">
-                          {h.isi.map((x) => (
-                            <li key={x}>{x}</li>
-                          ))}
-                        </ul>
-                      </td>
-                      <td className="px-4 py-3 text-center font-semibold tabular-nums">
-                        <Harga ribu={h.harga} />
-                      </td>
+                      <th scope="col" className="px-2 py-3 text-sm font-semibold">
+                        Isi
+                      </th>
+                      <th scope="col" className="w-20 px-4 py-3 text-center text-sm font-semibold">
+                        Harga
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+                  </thead>
+                  <tbody className="divide-y divide-herbal/10">
+                    {hampers.map((h, idx) => (
+                      <tr key={`${h.nama}-${idx}`} className="align-top even:bg-jahe/30">
+                        <th scope="row" className="px-4 py-3 font-medium sm:px-5">
+                          {h.nama}
+                        </th>
+                        <td className="px-2 py-3 text-sm text-herbal/80">
+                          <ul className="space-y-0.5">
+                            {h.isi.map((x, j) => (
+                              <li key={`${x}-${j}`}>{x}</li>
+                            ))}
+                          </ul>
+                        </td>
+                        <td className="px-4 py-3 text-center font-semibold tabular-nums">
+                          <Harga ribu={h.harga} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
 
-          <div id="catatan" className="scroll-mt-24 rounded-2xl bg-jahe/60 px-5 py-4 text-sm text-herbal/85">
-            <p className="font-semibold text-herbal">Catatan kemasan</p>
-            <p className="mt-1">* {catatanHarga.botolSeliter}</p>
-            <p>** {catatanHarga.botolKeranjang}</p>
-          </div>
+          {adaCatatan && (
+            <div id="catatan" className="scroll-mt-24 rounded-2xl bg-jahe/60 px-5 py-4 text-sm text-herbal/85">
+              <p className="font-semibold text-herbal">Catatan kemasan</p>
+              {catatan.botolSeliter && <p className="mt-1">* {catatan.botolSeliter}</p>}
+              {catatan.botolKeranjang && <p>** {catatan.botolKeranjang}</p>}
+            </div>
+          )}
         </div>
       </div>
 

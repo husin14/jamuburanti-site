@@ -13,6 +13,12 @@ import {
 } from "./berita";
 import { galeri as galeriStatis, kategoriGaleri, type ItemGaleri, type KategoriGaleri } from "./galeri";
 import { modePresentasi, testimoni as testimoniStatis, type Testimoni } from "./testimoni";
+import {
+  daftarHargaBawaan,
+  KUNCI_DAFTAR_HARGA,
+  parseDaftarHarga,
+  type DaftarHarga,
+} from "./harga";
 
 /**
  * Lapisan data: membaca dari Supabase bila .env.local sudah diisi,
@@ -24,6 +30,7 @@ import { modePresentasi, testimoni as testimoniStatis, type Testimoni } from "./
 
 export const TAG = {
   produk: "produk",
+  harga: "harga",
   artikel: "artikel",
   galeri: "galeri",
   testimoni: "testimoni",
@@ -391,4 +398,24 @@ export const getPengaturan = unstable_cache(
   },
   ["pengaturan"],
   { tags: [TAG.pengaturan], revalidate: SEGAR },
+);
+
+// ---------------------------------------------------------------------------
+// Daftar harga (disimpan sebagai JSON di tabel site_settings)
+// ---------------------------------------------------------------------------
+
+export const getDaftarHarga = unstable_cache(
+  async (): Promise<DaftarHarga> => {
+    const db = supabasePublik();
+    if (!db) return daftarHargaBawaan;
+    const { data, error } = await db
+      .from("site_settings")
+      .select("value")
+      .eq("key", KUNCI_DAFTAR_HARGA)
+      .maybeSingle();
+    if (error) gagal("site_settings", error.message);
+    return parseDaftarHarga(data?.value);
+  },
+  ["harga"],
+  { tags: [TAG.harga], revalidate: SEGAR },
 );
