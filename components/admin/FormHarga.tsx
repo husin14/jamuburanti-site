@@ -32,6 +32,8 @@ type StateEdit = {
   };
 };
 
+const keTeksHarga = (v: number | null) => (v == null ? "" : String(v));
+
 function keStateEdit(data: DaftarHarga, mulaiUid = 1): StateEdit {
   let n = mulaiUid;
   const nextUid = () => n++;
@@ -39,12 +41,12 @@ function keStateEdit(data: DaftarHarga, mulaiUid = 1): StateEdit {
     jamu: data.jamu.map((b) => ({
       uid: nextUid(),
       nama: b.nama,
-      harga: [String(b.harga[0]), String(b.harga[1]), String(b.harga[2])],
+      harga: [keTeksHarga(b.harga[0]), keTeksHarga(b.harga[1]), keTeksHarga(b.harga[2])],
     })),
     tambahan: data.tambahan.map((b) => ({
       uid: nextUid(),
       nama: b.nama,
-      harga: [String(b.harga[0]), String(b.harga[1]), String(b.harga[2])],
+      harga: [keTeksHarga(b.harga[0]), keTeksHarga(b.harga[1]), keTeksHarga(b.harga[2])],
     })),
     hampers: data.hampers.map((h) => ({
       uid: nextUid(),
@@ -59,10 +61,16 @@ function keStateEdit(data: DaftarHarga, mulaiUid = 1): StateEdit {
   };
 }
 
+const keAngkaOpsional = (v: string): number | null => (v.trim() === "" ? null : Number(v));
+
 function kePayload(state: StateEdit): DaftarHarga {
   const keBaris = (b: BarisEdit): BarisHarga => ({
     nama: b.nama,
-    harga: [Number(b.harga[0]), Number(b.harga[1]), Number(b.harga[2])],
+    harga: [
+      keAngkaOpsional(b.harga[0]),
+      keAngkaOpsional(b.harga[1]),
+      keAngkaOpsional(b.harga[2]),
+    ],
   });
   const keHampers = (h: HampersEdit): Hampers => ({
     nama: h.nama,
@@ -98,11 +106,14 @@ function InputRibu({
   label,
   value,
   onChange,
+  placeholder = "-",
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
+  placeholder?: string;
 }) {
+  const terisi = value.trim() !== "";
   return (
     <div className="relative">
       <input
@@ -111,15 +122,17 @@ function InputRibu({
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/[^\d]/g, "").slice(0, 4))}
-        className={kelasInputHarga}
-        placeholder="6"
+        className={cn(kelasInputHarga, !terisi && "px-2.5")}
+        placeholder={placeholder}
       />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-herbal/55"
-      >
-        K
-      </span>
+      {terisi && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-herbal/55"
+        >
+          K
+        </span>
+      )}
     </div>
   );
 }
@@ -342,6 +355,8 @@ export function FormHarga({ awal, sudahDiDb }: { awal: DaftarHarga; sudahDiDb: b
         <p className="mt-1">
           Tulis angka dalam <strong>ribuan rupiah</strong>: misalnya <strong>6</strong> berarti{" "}
           <strong>6K (Rp6.000)</strong>, <strong>15</strong> berarti <strong>15K (Rp15.000)</strong>.
+          Kosongkan kolom ukuran bila tidak tersedia — di website otomatis tampil tanda{" "}
+          <strong>-</strong>.
           {!sudahDiDb && (
             <>
               {" "}
@@ -436,6 +451,7 @@ export function FormHarga({ awal, sudahDiDb }: { awal: DaftarHarga; sudahDiDb: b
                     <InputRibu
                       label={`Harga ${h.nama || `hampers ${i + 1}`} (ribu rupiah)`}
                       value={h.harga}
+                      placeholder="40"
                       onChange={(v) =>
                         setState((s) => ({
                           ...s,

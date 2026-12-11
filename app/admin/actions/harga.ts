@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { berhasil, gagal, pesanGalat, segarkan, wajibAdmin, type HasilAdmin } from "@/lib/admin/auth";
 import {
+  hargaTersedia,
   KUNCI_DAFTAR_HARGA,
   kunciNamaJamu,
   ukuran,
@@ -21,6 +22,13 @@ function validasiAngkaRibu(nilai: unknown, konteks: string): number | string {
     return `Harga ${konteks} (${n}) terlalu besar. Tulis dalam ribuan rupiah, misal 6 untuk Rp6.000.`;
   }
   return n;
+}
+
+function validasiAngkaRibuOpsional(nilai: unknown, konteks: string): number | null | string {
+  if (nilai === null || nilai === undefined || String(nilai).trim() === "") {
+    return null;
+  }
+  return validasiAngkaRibu(nilai, konteks);
 }
 
 function validasiDaftarBaris(
@@ -46,13 +54,17 @@ function validasiDaftarBaris(
     if (!Array.isArray(item?.harga) || item.harga.length !== 3) {
       return `Harga "${nama}" harus memiliki 3 ukuran (250 ml, 500 ml, 1 liter).`;
     }
-    const hargaValid: number[] = [];
+    const hargaValid: (number | null)[] = [];
     for (let u = 0; u < 3; u++) {
-      const h = validasiAngkaRibu(item.harga[u], `"${nama}" (${ukuran[u]})`);
+      const h = validasiAngkaRibuOpsional(item.harga[u], `"${nama}" (${ukuran[u]})`);
       if (typeof h === "string") return h;
       hargaValid.push(h);
     }
-    hasil.push({ nama, harga: [hargaValid[0], hargaValid[1], hargaValid[2]] });
+    const tuple: HargaUkuran = [hargaValid[0], hargaValid[1], hargaValid[2]];
+    if (hargaTersedia(tuple).length === 0) {
+      return `Isi minimal satu ukuran harga untuk "${nama}".`;
+    }
+    hasil.push({ nama, harga: tuple });
   }
   return hasil;
 }
@@ -139,8 +151,10 @@ export async function simpanDaftarHarga(_awal: HasilAdmin | null, form: FormData
         .map((p) => {
           const h = petaHarga.get(kunciNamaJamu(p.name));
           if (!h) return null;
-          const minRp = Math.min(...h) * 1000;
-          const maxRp = Math.max(...h) * 1000;
+          const terisi = hargaTersedia(h);
+          if (terisi.length === 0) return null;
+          const minRp = Math.min(...terisi) * 1000;
+          const maxRp = Math.max(...terisi) * 1000;
           if (p.price_min === minRp && p.price_max === maxRp) return null;
           return { id: p.id, price_min: minRp, price_max: maxRp };
         })

@@ -7,7 +7,7 @@ import { JudulSection } from "@/components/ui/Judul";
 import { TombolWhatsApp } from "@/components/ui/Tombol";
 import { KartuProduk, LencanaProduk, VisualProduk } from "@/components/produk/KartuProduk";
 import { ChipOjol, Disclaimer } from "@/components/sections/Pemesanan";
-import { cariHargaProduk, ukuran } from "@/lib/data/harga";
+import { cariHargaProduk, hargaTersedia, ukuran } from "@/lib/data/harga";
 import { labelKategori } from "@/lib/data/kategori";
 import { formatHarga } from "@/lib/data/produk";
 import { pilihanKemasan } from "@/lib/data/foto";
@@ -46,13 +46,14 @@ export default async function DetailProduk({ params }: Props) {
   if (!p) notFound();
   const terkait = cariProdukTerkait(semua, p);
   const barisHarga = cariHargaProduk(daftarHarga, p.nama);
+  const daftarHargaProduk = barisHarga ? hargaTersedia(barisHarga.harga) : [];
   const hargaTampil =
     p.hargaMin != null
       ? formatHarga(p)
-      : barisHarga
+      : daftarHargaProduk.length > 0
         ? formatHarga({
-            hargaMin: Math.min(...barisHarga.harga),
-            hargaMaks: Math.max(...barisHarga.harga),
+            hargaMin: Math.min(...daftarHargaProduk),
+            hargaMaks: Math.max(...daftarHargaProduk),
           })
         : formatHarga(p);
 
@@ -148,16 +149,26 @@ export default async function DetailProduk({ params }: Props) {
                 {p.ukuran ?? (
                   <>
                     <span className="flex flex-wrap gap-2">
-                      {pilihanKemasan.map((k, idx) => (
-                        <span
-                          key={k.ukuran}
-                          className="rounded-full bg-kunyit/25 px-3 py-1 text-sm font-semibold"
-                        >
-                          {barisHarga && ukuran[idx]
-                            ? `${ukuran[idx]} · Rp${barisHarga.harga[idx]}.000`
-                            : `${k.ukuran} · ${k.bentuk.toLowerCase()}`}
-                        </span>
-                      ))}
+                      {barisHarga
+                        ? ukuran
+                            .map((u, idx) => ({ u, h: barisHarga.harga[idx] }))
+                            .filter((item): item is { u: (typeof ukuran)[number]; h: number } => item.h != null)
+                            .map((item) => (
+                              <span
+                                key={item.u}
+                                className="rounded-full bg-kunyit/25 px-3 py-1 text-sm font-semibold"
+                              >
+                                {item.u} · Rp{item.h}.000
+                              </span>
+                            ))
+                        : pilihanKemasan.map((k) => (
+                            <span
+                              key={k.ukuran}
+                              className="rounded-full bg-kunyit/25 px-3 py-1 text-sm font-semibold"
+                            >
+                              {k.ukuran} · {k.bentuk.toLowerCase()}
+                            </span>
+                          ))}
                     </span>
                     <span className="mt-2 block text-sm text-herbal/75">
                       Tanyakan ketersediaan ukuran {p.nama} lewat WhatsApp atau{" "}

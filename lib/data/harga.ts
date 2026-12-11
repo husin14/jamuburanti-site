@@ -8,8 +8,8 @@ export const KUNCI_DAFTAR_HARGA = "daftar_harga";
 export type Ukuran = "250 ml" | "500 ml" | "1 liter";
 export const ukuran: Ukuran[] = ["250 ml", "500 ml", "1 liter"];
 
-/** Harga 250 ml, 500 ml, 1 liter (ribu rupiah). */
-export type HargaUkuran = [number, number, number];
+/** Harga 250 ml, 500 ml, 1 liter (ribu rupiah). `null` = ukuran tidak tersedia. */
+export type HargaUkuran = [number | null, number | null, number | null];
 export type BarisHarga = { nama: string; harga: HargaUkuran };
 
 const A: HargaUkuran = [6, 10, 20];
@@ -109,12 +109,23 @@ export function kunciNamaJamu(nama: string): string {
 const angkaPositif = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && Number.isInteger(v) && v >= 1 && v <= 999;
 
+const angkaOpsional = (v: unknown): v is number | null => v === null || angkaPositif(v);
+
+/** Ambil semua harga ukuran yang terisi (mengabaikan ukuran kosong/`null`). */
+export function hargaTersedia(harga: HargaUkuran): number[] {
+  return harga.filter((h): h is number => h !== null);
+}
+
 function parseBarisHarga(item: unknown): BarisHarga | null {
   if (!item || typeof item !== "object") return null;
   const { nama, harga } = item as { nama?: unknown; harga?: unknown };
   if (typeof nama !== "string" || !nama.trim()) return null;
-  if (!Array.isArray(harga) || harga.length !== 3 || !harga.every(angkaPositif)) return null;
-  return { nama: nama.trim(), harga: [harga[0], harga[1], harga[2]] };
+  if (!Array.isArray(harga) || harga.length !== 3) return null;
+  const normal = harga.map((h) => (h === "" || h === undefined ? null : h));
+  if (!normal.every(angkaOpsional)) return null;
+  const tuple: HargaUkuran = [normal[0], normal[1], normal[2]];
+  if (hargaTersedia(tuple).length === 0) return null;
+  return { nama: nama.trim(), harga: tuple };
 }
 
 function parseHampers(item: unknown): Hampers | null {
@@ -166,7 +177,7 @@ export function parseDaftarHarga(raw: string | null | undefined): DaftarHarga {
 
 /** Hitung rentang harga ringkasan untuk halaman Produk (dalam ribu rupiah). */
 export function ringkasanInfoHarga(data: DaftarHarga) {
-  const semuaJamu = [...data.jamu, ...data.tambahan].flatMap((b) => b.harga);
+  const semuaJamu = [...data.jamu, ...data.tambahan].flatMap((b) => hargaTersedia(b.harga));
   const semuaHampers = data.hampers.map((h) => h.harga);
   return {
     satuanMulai: semuaJamu.length > 0 ? Math.min(...semuaJamu) : 6,

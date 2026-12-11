@@ -41,7 +41,17 @@ function Botol({ ukuran: u }: { ukuran: Ukuran }) {
   );
 }
 
-function Harga({ ribu }: { ribu: number }) {
+function Harga({ ribu }: { ribu: number | null }) {
+  if (ribu == null) {
+    return (
+      <>
+        <span aria-hidden="true" className="text-herbal/45">
+          -
+        </span>
+        <span className="sr-only">Tidak tersedia</span>
+      </>
+    );
+  }
   return (
     <>
       <span aria-hidden="true">{ribu}K</span>
